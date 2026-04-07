@@ -1,0 +1,357 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Lora:ital,wght@0,600;1,400;1,600&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  #root {
+    font-family: 'Space Mono', monospace;
+    background: #fff8f8;
+    min-height: 560px;
+    padding: 1.5rem 1rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  h1 {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1a1a1a;
+    text-align: center;
+  }
+
+  #subtitle {
+    font-size: 11px;
+    color: #888;
+    letter-spacing: 0.08em;
+    text-align: center;
+    margin-top: -10px;
+  }
+
+  #msg-area {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    background: #fff;
+    border: 1px solid #f0d0d4;
+    border-radius: 12px;
+    padding: 12px 16px 10px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .ml { display: flex; flex-direction: column; align-items: center; width: 22px; }
+  .ml-char {
+    font-size: 15px; font-weight: 700; height: 22px; line-height: 22px;
+    color: #C84B5A; opacity: 0; transition: opacity 0.4s ease; text-align: center;
+  }
+  .ml-char.show { opacity: 1; }
+  .ml-line { width: 100%; height: 2px; background: #f0c0c5; border-radius: 2px; margin-top: 3px; }
+  .ml-line.found { background: #C84B5A; }
+  .ml.sp { width: 10px; }
+  .ml.sp .ml-char { display: none; }
+  .ml.sp .ml-line { background: transparent; }
+
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .card {
+    aspect-ratio: 1; cursor: pointer; border-radius: 10px;
+    perspective: 600px; -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .card-inner {
+    width: 100%; height: 100%; position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+    border-radius: 10px;
+  }
+  .card.flipped .card-inner, .card.matched .card-inner { transform: rotateY(180deg); }
+  .card-f, .card-b {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    -webkit-backface-visibility: hidden; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-f { background: #f9e8ea; border: 1.5px solid #f0c0c5; }
+  .card-f svg { width: 40%; height: 40%; opacity: 0.35; }
+  .card-b {
+    background: #fff; border: 1.5px solid #f0c0c5;
+    transform: rotateY(180deg); font-size: 17px; font-weight: 700; color: #C84B5A;
+  }
+  .card.matched .card-b { background: #fce8ea; border-color: #e8a0a8; }
+
+  @keyframes shake {
+    0%,100%{transform:rotateY(180deg) translateX(0)}
+    30%{transform:rotateY(180deg) translateX(-5px)}
+    70%{transform:rotateY(180deg) translateX(5px)}
+  }
+  .card.wrong .card-inner { animation: shake 0.35s ease; }
+
+  #status { font-size: 11px; color: #aaa; letter-spacing: 0.05em; text-align: center; min-height: 16px; }
+
+  /* LOOK AT ME SCREEN */
+  #look-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    text-align: center;
+    padding: 2rem 1.5rem;
+    min-height: 400px;
+    animation: fadeUp 0.7s ease forwards;
+  }
+  #look-screen.on { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  #look-emoji {
+    font-size: 48px;
+    animation: bounce 1.2s ease infinite;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+
+  #look-text {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-size: 26px;
+    font-weight: 600;
+    color: #1a1a1a;
+    line-height: 1.45;
+  }
+
+  #look-text span {
+    color: #C84B5A;
+  }
+
+  #look-sub {
+    font-size: 12px;
+    color: #bbb;
+    letter-spacing: 0.06em;
+    animation: blink 1.5s ease infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+  }
+
+  /* FINAL SCREEN */
+  #final {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    text-align: center;
+    padding: 1rem;
+    animation: popIn 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+  #final.on { display: flex; }
+
+  @keyframes popIn {
+    from { opacity:0; transform: scale(0.85); }
+    to   { opacity:1; transform: scale(1); }
+  }
+
+  #hearts { font-size: 22px; animation: pulse 1.4s ease infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.18)} }
+
+  #final-q {
+    font-family: 'Lora', serif; font-style: italic;
+    font-size: 30px; font-weight: 600; color: #C84B5A; line-height: 1.35;
+  }
+  #final-sub { font-size: 12px; color: #999; max-width: 260px; line-height: 1.7; }
+
+  #btn-row { display: flex; gap: 12px; align-items: center; position: relative; min-height: 48px; width: 100%; justify-content: center; }
+
+  #btn-yes, #btn-no {
+    padding: 10px 26px; border-radius: 8px;
+    font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700;
+    cursor: pointer; border: 1.5px solid; transition: all 0.18s ease; letter-spacing: 0.04em;
+  }
+  #btn-yes { background: #C84B5A; border-color: #C84B5A; color: #fff; }
+  #btn-yes:hover { background: #b03b49; }
+  #btn-no { background: #fff; border-color: #ddd; color: #bbb; position: absolute; }
+
+  #reaction { font-family: 'Lora', serif; font-style: italic; font-size: 15px; color: #C84B5A; min-height: 22px; font-weight: 600; }
+
+  @media (max-width: 380px) {
+    #grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .card-b { font-size: 14px; }
+    #look-text { font-size: 21px; }
+    #final-q { font-size: 24px; }
+  }
+</style>
+
+<div id="root">
+  <h1>Jogo da Memória</h1>
+  <p id="subtitle">encontre os pares para revelar a mensagem</p>
+  <div id="msg-area"></div>
+  <div id="grid"></div>
+  <div id="status">Vira duas cartas para começar ✨</div>
+</div>
+
+<div id="look-screen">
+  <div id="look-emoji">👀</div>
+  <div id="look-text">Ei...<br>para um segundo<br>e <span>olha pra mim.</span></div>
+  <div id="look-sub">toca aqui quando estiveres pronta</div>
+</div>
+
+<div id="final">
+  <div id="hearts">❤️ ❤️ ❤️</div>
+  <div id="final-q">Quer namorar<br>comigo?</div>
+  <div id="final-sub">Você chegou até aqui... a resposta só pode ser uma. 🥺</div>
+  <div id="btn-row">
+    <button id="btn-yes" onclick="handleYes()">SIM ❤️</button>
+    <button id="btn-no" onmouseover="runAway(this)" onclick="handleYes()">Não...</button>
+  </div>
+  <div id="reaction"></div>
+</div>
+
+<script>
+const MESSAGE = "QUER NAMORAR COMIGO";
+
+const msgArea = document.getElementById('msg-area');
+MESSAGE.split('').forEach((ch, i) => {
+  const wrap = document.createElement('div');
+  wrap.className = ch === ' ' ? 'ml sp' : 'ml';
+  wrap.dataset.letter = ch;
+  wrap.innerHTML = `<div class="ml-char" id="mc${i}">${ch === ' ' ? '' : ch}</div><div class="ml-line" id="ml${i}"></div>`;
+  msgArea.appendChild(wrap);
+});
+
+const needed = {};
+MESSAGE.split('').forEach(ch => { if (ch !== ' ') needed[ch] = (needed[ch]||0)+1; });
+
+const pairLetters = [];
+Object.keys(needed).forEach(ch => {
+  const numPairs = Math.ceil(needed[ch] / 2);
+  for (let i = 0; i < numPairs; i++) pairLetters.push(ch);
+});
+
+const deck = [...pairLetters, ...pairLetters];
+for (let i = deck.length-1; i > 0; i--) {
+  const j = Math.floor(Math.random()*(i+1));
+  [deck[i],deck[j]] = [deck[j],deck[i]];
+}
+
+const slotMap = {};
+MESSAGE.split('').forEach((ch, i) => {
+  if (ch !== ' ') { if (!slotMap[ch]) slotMap[ch]=[]; slotMap[ch].push(i); }
+});
+const slotPtr = {};
+Object.keys(slotMap).forEach(ch => slotPtr[ch]=0);
+
+function revealLetter(ch) {
+  for (let k = 0; k < 2; k++) {
+    const ptr = slotPtr[ch]||0;
+    if (ptr < slotMap[ch].length) {
+      const idx = slotMap[ch][ptr];
+      document.getElementById('mc'+idx).classList.add('show');
+      document.getElementById('ml'+idx).classList.add('found');
+      slotPtr[ch] = ptr+1;
+    }
+  }
+  const allDone = Object.keys(slotMap).every(c => slotPtr[c] >= slotMap[c].length);
+  if (allDone) setTimeout(showLookScreen, 700);
+}
+
+const grid = document.getElementById('grid');
+let flipped=[], locked=false;
+
+deck.forEach((letter) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.letter = letter;
+  card.innerHTML = `
+    <div class="card-inner">
+      <div class="card-f">
+        <svg viewBox="0 0 40 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20 35C20 35 3 23 3 13C3 8 7 4 12 4C15.5 4 18.5 6 20 9C21.5 6 24.5 4 28 4C33 4 37 8 37 13C37 23 20 35 20 35Z" fill="#C84B5A"/>
+        </svg>
+      </div>
+      <div class="card-b">${letter}</div>
+    </div>`;
+  card.addEventListener('click', () => flip(card));
+  grid.appendChild(card);
+});
+
+const status = document.getElementById('status');
+
+function flip(card) {
+  if (locked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+  card.classList.add('flipped');
+  flipped.push(card);
+  if (flipped.length === 2) {
+    locked = true;
+    const [a,b] = flipped;
+    if (a.dataset.letter === b.dataset.letter) {
+      setTimeout(() => {
+        a.classList.remove('flipped'); b.classList.remove('flipped');
+        a.classList.add('matched');    b.classList.add('matched');
+        revealLetter(a.dataset.letter);
+        status.textContent = `Par de "${a.dataset.letter}" encontrado! ✓`;
+        flipped=[]; locked=false;
+      }, 450);
+    } else {
+      status.textContent = 'Quase! Tenta de novo...';
+      setTimeout(() => {
+        a.classList.add('wrong'); b.classList.add('wrong');
+        setTimeout(() => {
+          a.classList.remove('flipped','wrong');
+          b.classList.remove('flipped','wrong');
+          flipped=[]; locked=false;
+          status.textContent = 'Continua tentando ✨';
+        }, 380);
+      }, 600);
+    }
+  } else {
+    status.textContent = 'Agora vira a segunda carta...';
+  }
+}
+
+function showLookScreen() {
+  document.getElementById('root').style.display = 'none';
+  const ls = document.getElementById('look-screen');
+  ls.classList.add('on');
+  ls.addEventListener('click', showFinal, { once: true });
+}
+
+function showFinal() {
+  document.getElementById('look-screen').style.display = 'none';
+  const f = document.getElementById('final');
+  f.classList.add('on');
+}
+
+const noLines = ['Vai lá, clica no SIM! 🥺','Com certeza é SIM ❤️','O coração já sabe...','Reconsidera! 😅'];
+let noIdx = 0;
+
+function runAway(btn) {
+  const area = btn.parentElement;
+  const aW = area.offsetWidth;
+  btn.style.left = (Math.random()*(aW-90))+'px';
+  btn.style.top  = (Math.random()*80)+'px';
+  document.getElementById('reaction').textContent = noLines[noIdx++%noLines.length];
+}
+
+function handleYes() {
+  document.getElementById('btn-row').style.display = 'none';
+  document.getElementById('final-sub').textContent = '💌 Melhor decisão da tua vida!';
+  document.getElementById('reaction').textContent = '❤️ Eu sabia! ❤️';
+  document.getElementById('reaction').style.fontSize = '18px';
+}
+</script>
